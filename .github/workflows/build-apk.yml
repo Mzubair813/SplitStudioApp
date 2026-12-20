@@ -2,7 +2,7 @@ name: Build Split Studio APK
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ main ]
   workflow_dispatch:
 
 jobs:
@@ -16,19 +16,17 @@ jobs:
       - name: Unzip Split Studio Project
         run: unzip -o SplitStudio_Personal_APK_Ready.zip
 
-      - name: Fix Mirror & SplitExporter Type
+      - name: Apply Gradle Mirror and Kotlin Fixes
         run: |
           sed -i 's|mavenCentral()|maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }\n        mavenCentral()|g' settings.gradle.kts
-          sed -i 's/val stripH = layout.height + padPx \* 2/val stripH: Int = layout.height + padPx * 2/g' app/src/main/java/com/splitstudio/app/export/SplitExporter.kt
-          sed -i 's/val topY = (splitY - stripH \/ 2).coerceIn(0, height - stripH)/val topY: Int = (splitY - stripH \/ 2).coerceIn(0, (height - stripH).coerceAtLeast(0))/g' app/src/main/java/com/splitstudio/app/export/SplitExporter.kt
-          sed -i 's/val subH = subLayout.height + pad \* 2/val subH: Int = subLayout.height + pad * 2/g' app/src/main/java/com/splitstudio/app/export/SplitExporter.kt
-          sed -i 's/val topSubY = (centerY - subH \/ 2).coerceIn(24, height - subH - 24)/val topSubY: Int = (centerY - subH \/ 2).coerceIn(24, (height - subH - 24).coerceAtLeast(24))/g' app/src/main/java/com/splitstudio/app/export/SplitExporter.kt
+          sed -i 's/VideoConfig/SplitConfig/g' app/src/main/java/com/splitstudio/app/export/SplitExporter.kt
+          sed -i 's/VideoExporter/SplitExporter/g' app/src/main/java/com/splitstudio/app/export/SplitExporter.kt
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
-          distribution: 'temurin'
-          java-version: '17'
+          distribution: temurin
+          java-version: 17
 
       - name: Accept Android SDK Licenses
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
@@ -36,14 +34,14 @@ jobs:
       - name: Set up Gradle 8.7
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.7'
+          gradle-version: 8.7
 
       - name: Build Debug APK
-        run: gradle assembleDebug --stacktrace
+        run: gradle assembleDebug --no-daemon
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: SplitStudio-Debug-APK
-          path: app/build/outputs/apk/debug/*.apk
+          path: app/build/outputs/apk/debug/app-debug.apk
           
