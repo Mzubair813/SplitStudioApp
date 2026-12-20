@@ -18,9 +18,27 @@ jobs:
 
       - name: Apply Gradle Mirror and Kotlin Fixes
         run: |
-          sed -i 's|mavenCentral()|maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }\n        mavenCentral()|g' settings.gradle.kts
-          sed -i 's/VideoConfig/SplitConfig/g' app/src/main/java/com/splitstudio/app/export/SplitExporter.kt
-          sed -i 's/VideoExporter/SplitExporter/g' app/src/main/java/com/splitstudio/app/export/SplitExporter.kt
+          python3 - << 'EOF'
+          p = "settings.gradle.kts"
+          s = open(p).read()
+          s = s.replace("mavenCentral()", 'maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }\n        mavenCentral()')
+          open(p, "w").write(s)
+
+          p = "app/src/main/java/com/splitstudio/app/export/SplitExporter.kt"
+          s = open(p).read()
+          s = s.replace("VideoConfig", "SplitConfig").replace("VideoExporter", "SplitExporter")
+          s = s.replace("OverlayEffect(listOf(bitmapOverlay))", "OverlayEffect(com.google.common.collect.ImmutableList.of(bitmapOverlay))")
+          open(p, "w").write(s)
+
+          p = "app/src/main/java/com/splitstudio/app/MainActivity.kt"
+          s = open(p).read()
+          s = s.replace(r'\.(mp4|m3u8|webm)(\?.*)?$', r'\\.(mp4|m3u8|webm)(\\?.*)?$')
+          s = s.replace(r'youtu\.be/', r'youtu\\.be/')
+          s = s.replace(r'youtube\.com/watch\?v=', r'youtube\\.com/watch\\?v=')
+          s = s.replace(r'youtube\.com/shorts/', r'youtube\\.com/shorts/')
+          s = s.replace(r'youtube\.com/embed/', r'youtube\\.com/embed/')
+          open(p, "w").write(s)
+          EOF
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -44,4 +62,3 @@ jobs:
         with:
           name: SplitStudio-Debug-APK
           path: app/build/outputs/apk/debug/app-debug.apk
-          
